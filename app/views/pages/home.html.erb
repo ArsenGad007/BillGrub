@@ -21,7 +21,7 @@
 
   <% if user_signed_in? %>
     <%= button_to "Загрузить из Госдумы", bills_sync_path, method: :post, class: "btn btn--ghost",
-          title: "Импорт 20 свежих законопроектов с sozd.duma.gov.ru" %>
+          title: "Импорт 100 свежих законопроектов с sozd.duma.gov.ru" %>
   <% end %>
 </div>
 
@@ -29,4 +29,5 @@
   <p class="empty">Ничего не найдено. Попробуйте другое слово или другой период.</p>
 <% else %>
   <%= render partial: "pages/bill", collection: @bills, as: :bill %>
+  <%= render "pages/pagination" %>
 <% end %>

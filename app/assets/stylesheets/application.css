@@ -442,3 +442,37 @@ details > summary {
     font-weight: 600;
     margin-bottom: 10px;
 }
+
+/* Пагинация списка: «Назад», номера страниц, «Вперёд» */
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin: 24px 0 0;
+}
+.pagination__nav, .pagination__page {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    height: 38px;
+    padding: 0 12px;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    font-weight: 600;
+    color: var(--muted);
+    text-decoration: none;
+}
+a.pagination__nav:hover, a.pagination__page:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: none;
+}
+.pagination__page--current {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+.pagination__nav--disabled { opacity: 0.45; border-style: dashed; }
+.pagination__gap { color: var(--muted); }

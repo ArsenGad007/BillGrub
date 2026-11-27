@@ -1,0 +1,29 @@
+<%# Панель пагинации: «Назад», номера страниц, «Вперёд».
+    Поиск и фильтры дат сохраняются в ссылках (request.query_parameters). %>
+<% if @total_pages > 1 %>
+  <nav class="pagination" aria-label="Страницы списка">
+    <% if @page > 1 %>
+      <%= link_to "← Назад", root_path(request.query_parameters.merge(page: @page - 1)),
+            class: "pagination__nav", rel: "prev" %>
+    <% else %>
+      <span class="pagination__nav pagination__nav--disabled" aria-hidden="true">← Назад</span>
+    <% end %>
+
+    <% pagination_pages(@page, @total_pages).each do |item| %>
+      <% if item == "…" %>
+        <span class="pagination__gap">…</span>
+      <% elsif item == @page %>
+        <span class="pagination__page pagination__page--current" aria-current="page"><%= item %></span>
+      <% else %>
+        <%= link_to item, root_path(request.query_parameters.merge(page: item)), class: "pagination__page" %>
+      <% end %>
+    <% end %>
+
+    <% if @page < @total_pages %>
+      <%= link_to "Вперёд →", root_path(request.query_parameters.merge(page: @page + 1)),
+            class: "pagination__nav", rel: "next" %>
+    <% else %>
+      <span class="pagination__nav pagination__nav--disabled" aria-hidden="true">Вперёд →</span>
+    <% end %>
+  </nav>
+<% end %>

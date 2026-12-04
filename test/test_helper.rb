@@ -27,3 +27,24 @@ def with_stub(object, method, implementation)
 ensure
   object.define_singleton_method(method, original)
 end
+
+# Сеть в тестах не используется. Полный текст грузится контроллером на show
+# через DumaApi::FullTextLoader — по умолчанию подменяем его бездействующим
+# экземпляром; тестам самого загрузчика доступен настоящий класс: достаточно
+# передать http_get_page/http_get_document в DumaApi::FullTextLoader.new.
+FULL_TEXT_LOADER_NEW = DumaApi::FullTextLoader.method(:new)
+NULL_FULL_TEXT_LOADER = Class.new do
+  def initialize(_bill); end
+
+  def load!
+    false
+  end
+end
+
+DumaApi::FullTextLoader.define_singleton_method(:new) do |bill, **options|
+  if options[:http_get_page].nil? && options[:http_get_document].nil?
+    NULL_FULL_TEXT_LOADER.new(bill)
+  else
+    FULL_TEXT_LOADER_NEW.call(bill, **options)
+  end
+end

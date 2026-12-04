@@ -476,3 +476,8 @@ a.pagination__nav:hover, a.pagination__page:hover {
 }
 .pagination__nav--disabled { opacity: 0.45; border-style: dashed; }
 .pagination__gap { color: var(--muted); }
+
+/* Кнопка «Загрузить из Госдумы»: обёртка form.button_to не должна ломать
+   выравнивание тулбара, шрифт кнопки наследуется от страницы */
+.toolbar .button_to { margin: 0; display: flex; align-items: center; }
+.toolbar .button_to .btn { font: inherit; padding: 10px 20px; }

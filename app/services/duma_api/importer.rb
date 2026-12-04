@@ -1,19 +1,19 @@
 # Импорт законопроектов из API Госдумы в базу приложения.
 #
-#   DumaApi::Importer.new.import!                  # по умолчанию 100 карточек
-#   DumaApi::Importer.new(limit: 200).import!      # больше 200 за запуск нельзя
+#   DumaApi::Importer.new.import!                    # по умолчанию 500 карточек
+#   DumaApi::Importer.new.import!(to: 1.year.ago)    # только внесённые до даты
 #
 # API отдаёт ровно 20 записей на страницу (параметр limit игнорируется), поэтому
-# один запуск покрывает максимум MAX_PAGES × 20 = 200 записей: больше — только
-# повторными запусками. Полный текст не загружается — загрузчик DocumentFetcher
-# остаётся на случай его появления. Законопроекты сопоставляются по
+# один запуск покрывает максимум MAX_PAGES × 20 = 500 записей. Полный текст при
+# импорте не тянется (API не отдаёт ссылку на документ) — он загружается лениво
+# при открытии карточки (DumaApi::FullTextLoader). Законопроекты сопоставляются по
 # уникальному номеру: новые создаются, существующие обновляются.
 module DumaApi
   class Importer
     # API листается по 20 записей (Client::MAX_PAGE_SIZE), страница = page.
-    MAX_PAGES = 10
+    MAX_PAGES = 25
     MAX_IMPORT = Client::MAX_PAGE_SIZE * MAX_PAGES
-    DEFAULT_LIMIT = 100
+    DEFAULT_LIMIT = MAX_IMPORT
 
     Result = Data.define(:imported, :updated, :failed, :texts) do
       def total

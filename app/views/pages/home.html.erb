@@ -21,7 +21,7 @@
 
   <% if user_signed_in? %>
     <%= button_to "Загрузить из Госдумы", bills_sync_path, method: :post, class: "btn btn--ghost",
-          title: "Импорт 100 свежих законопроектов с sozd.duma.gov.ru" %>
+          title: "Догрузить до 500 законопроектов старее уже загруженных" %>
   <% end %>
 </div>
 

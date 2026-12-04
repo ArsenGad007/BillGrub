@@ -98,28 +98,47 @@ module DumaApi
       }
     end
 
-    test "по умолчанию импортируется 100 карточек (пять страниц по 20)" do
-      transport = paginated_http_get(6)
+    test "статусы по реальным решениям и стадиям API" do
+      # Финальные решения (проверено на живых записях, 27.11.2026)
+      assert_equal :rejected, BillMapper.status_for_stage("Рассмотрение законопроекта в первом чтении", "отклонить законопроект")
+      assert_equal :rejected, BillMapper.status_for_stage("Рассмотрение законопроекта во втором чтении", "отклонить законопроект и снять с дальнейшего рассмотрения")
+      assert_equal :rejected, BillMapper.status_for_stage("Предварительное рассмотрение законопроекта", "снять законопроект с рассмотрения Государственной Думы в связи с отзывом субъекта")
+      assert_equal :rejected, BillMapper.status_for_stage("Предварительное рассмотрение законопроекта", "вернуть законопроект субъекту права законодательной инициативы")
+      # Рекомендации комитета («предложить…») — ещё не финал
+      assert_equal :under_review, BillMapper.status_for_stage("Предварительное рассмотрение законопроекта", "предложить отклонить законопроект")
+      assert_equal :under_review, BillMapper.status_for_stage("Рассмотрение законопроекта в третьем чтении", "предложить принять закон")
+      # Принятие закона
+      assert_equal :adopted, BillMapper.status_for_stage("Рассмотрение законопроекта в третьем чтении", "принять закон")
+      assert_equal :adopted, BillMapper.status_for_stage("Прохождение закона у Президента Российской Федерации", "закон подписан")
+      assert_equal :adopted, BillMapper.status_for_stage("Опубликование закона", "опубликовать закон")
+      # Стадии
+      assert_equal :first_reading, BillMapper.status_for_stage("Рассмотрение законопроекта в первом чтении", "принять законопроект в первом чтении")
+      assert_equal :second_reading, BillMapper.status_for_stage("Рассмотрение законопроекта во втором чтении", "перенести рассмотрение законопроекта")
+      assert_equal :under_review, BillMapper.status_for_stage("Внесение законопроекта в Государственную Думу", "")
+    end
+
+    test "по умолчанию импортируется 500 карточек (25 страниц по 20)" do
+      transport = paginated_http_get(26)
       client = DumaApi::Client.new(token: "test-token", http_get: transport)
 
       stats = nil
-      assert_difference -> { Bill.count }, 100 do
+      assert_difference -> { Bill.count }, 500 do
         stats = DumaApi::Importer.new(client: client, http_get: transport).import!
       end
 
-      assert_equal 100, stats.imported
+      assert_equal 500, stats.imported
     end
 
-    test "за один запуск импортируется не больше 200 карточек" do
+    test "за один запуск импортируется не больше 500 карточек" do
       transport = paginated_http_get(30)
       client = DumaApi::Client.new(token: "test-token", http_get: transport)
 
       stats = nil
-      assert_difference -> { Bill.count }, 200 do
+      assert_difference -> { Bill.count }, 500 do
         stats = DumaApi::Importer.new(client: client, http_get: transport, limit: 1000).import!
       end
 
-      assert_equal 200, stats.imported # limit обрезается до MAX_IMPORT
+      assert_equal 500, stats.imported # limit обрезается до MAX_IMPORT
     end
   end
 end

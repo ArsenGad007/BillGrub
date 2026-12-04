@@ -61,7 +61,7 @@ class DumaIntegrationTest < ActionDispatch::IntegrationTest
     sign_in users(:one)
     stats = DumaApi::Importer::Result.new(imported: 2, updated: 1, failed: 0, texts: 1)
     fake_importer = Object.new
-    fake_importer.define_singleton_method(:import!) { stats }
+    fake_importer.define_singleton_method(:import!) { |**| stats }
 
     with_stub(ApiKeys, :duma_configured?, ->(*) { true }) do
       with_stub(DumaApi::Importer, :new, ->(limit: nil) { fake_importer }) do
@@ -80,7 +80,7 @@ class DumaIntegrationTest < ActionDispatch::IntegrationTest
     with_stub(ApiKeys, :duma_configured?, ->(*) { true }) do
       with_stub(DumaApi::Importer, :new, lambda { |limit: nil|
         failing = Object.new
-        failing.define_singleton_method(:import!) { raise DumaApi::Error, "Нет связи с API Госдумы" }
+        failing.define_singleton_method(:import!) { |**| raise DumaApi::Error, "Нет связи с API Госдумы" }
         failing
       }) do
         post bills_sync_path

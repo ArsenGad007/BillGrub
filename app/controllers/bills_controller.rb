@@ -5,6 +5,11 @@ class BillsController < ApplicationController
   def show
     @bill = Bill.find(params[:id])
 
+    # Полный текст грузится лениво при первом открытии карточки: поиск API
+    # ссылку на документ не отдаёт, её достаём с публичной страницы sozd.
+    # Сбой сети страницу не ломает — загрузчик ошибки глотает.
+    DumaApi::FullTextLoader.new(@bill).load! if @bill.full_text.blank?
+
     ViewHistory.record!(user: current_user, bill: @bill) if user_signed_in?
   end
 
@@ -15,8 +20,9 @@ class BillsController < ApplicationController
         alert: "API Госдумы не настроен: заполните в config/api_keys.yml личный ключ duma.key и ключ приложения duma.app_token (см. config/api_keys.example.yml)"
     end
 
-    # 100 свежих законопроектов (пять страниц API по 20 записей)
-    stats = DumaApi::Importer.new.import!
+    # Догрузка: каждый клик добавляет до 500 законопроектов старее всех
+    # загруженных (первый клик при пустой базе — самые свежие 500).
+    stats = DumaApi::Importer.new.import!(to: Bill.minimum(:registered_on))
     redirect_to root_path, notice: "Госдума: #{stats.summary}"
   rescue DumaApi::Error => e
     redirect_to root_path, alert: "Ошибка обращения к API Госдумы: #{e.message}"

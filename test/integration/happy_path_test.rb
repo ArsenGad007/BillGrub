@@ -132,6 +132,30 @@ class HappyPathTest < ActionDispatch::IntegrationTest
     assert_equal "Свежий текст закона. Статья 1.".length, simplification.input_chars
   end
 
+  test "если текст есть только в PDF — он извлекается из документа и упрощается" do
+    sign_in users(:one)
+    bill = bills(:adopted_bill)
+    bill.update_columns(original_text: nil, full_text: nil,
+                        document_url: "https://sozd.duma.gov.ru/download/DOC.pdf")
+
+    # Настоящий загрузчик с подменой сети: «sozd» отдаёт PDF-фикстуру вместо RTF
+    pdf = Rails.root.join("test/fixtures/files/sample.pdf").binread
+    with_stub(DumaApi::FullTextLoader, :new, lambda { |b, **|
+      FULL_TEXT_LOADER_NEW.call(b, http_get_document: ->(_uri) { { status: 200, body: pdf } })
+    }) do
+      with_stub(ApiKeys, :gigachat_configured?, ->(*) { false }) do
+        post bill_simplification_path(bill)
+      end
+    end
+
+    assert_redirected_to bill_path(bill)
+    follow_redirect!
+    assert_select ".flash-notice", text: "Готово! Мы упростили текст законопроекта."
+
+    assert bill.reload.original_text.include?("Article 1")
+    assert bill.simplifications.completed.exists?
+  end
+
   # ===== Контекст 4: лайки =====
 
   test "пользователь ставит лайк, снимает его и ставит снова" do

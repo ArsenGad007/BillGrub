@@ -11,8 +11,8 @@ class SimplificationsController < ApplicationController
 
     if @bill.original_text.blank?
       return redirect_to bill_path(@bill),
-        alert: "Полный текст не найден, упрощать нечего: текст подгружается при первом " \
-               "открытии карточки, попробуйте ещё раз, либо скачайте документ по ссылке на карточке."
+        alert: "Полный текст не найден, упрощать нечего: текст не удалось получить ни из HTML-страницы, " \
+               "ни из PDF-документа (возможно, это скан без текстового слоя). Попробуйте ещё раз позже."
     end
 
     simplification = @bill.request_simplification!(model_name: TextSimplifier.model_name)

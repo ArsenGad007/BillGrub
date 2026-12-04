@@ -11,6 +11,8 @@ module DumaApi
     HTML
     # RTF: «Статья» закодирована байтами CP1251 (\'hh), остальное — plain text.
     RTF = "{\\rtf1\\ansi \\'d1\\'f2\\'e0\\'f2\\'fc\\'ff 1. Общие положения.\\par Статья 2.}".freeze
+    # Настоящий одностраничный PDF (генерируется scripts/make_test_pdf.rb).
+    SAMPLE_PDF = Rails.root.join("test/fixtures/files/sample.pdf").binread
 
     def loader(bill, page: { status: 200, body: PAGE_HTML }, document: { status: 200, body: RTF })
       DumaApi::FullTextLoader.new(bill,
@@ -29,20 +31,31 @@ module DumaApi
 
       assert loader(bill).load!
 
-      # PDF-ссылку пропускаем: текст извлекается только из RTF
+      # Приоритет у RTF-ссылки: текст из неё чище, чем из PDF
       assert_equal "https://sozd.duma.gov.ru/download/4B2F9C8D-11", bill.reload.document_url
       assert bill.full_text.include?("Статья 1")
       assert_equal bill.full_text, bill.original_text
     end
 
-    test "если документ только в PDF — сохраняется ссылка без текста" do
+    test "если документ только в PDF — текст извлекается из PDF" do
       bill = imported_bill
       page = { status: 200, body: '<a href="/download/ONLY-PDF.pdf">документ</a>' }
 
-      assert loader(bill, page: page, document: { status: 200, body: "" }).load!
+      assert loader(bill, page: page, document: { status: 200, body: SAMPLE_PDF }).load!
 
       assert_equal "https://sozd.duma.gov.ru/download/ONLY-PDF.pdf", bill.reload.document_url
-      assert_nil bill.full_text
+      assert bill.full_text.include?("Article 1")
+      assert_equal bill.full_text, bill.original_text
+    end
+
+    test "PDF недоступен — сохраняется ссылка без текста" do
+      bill = imported_bill
+      page = { status: 200, body: '<a href="/download/ONLY-PDF.pdf">документ</a>' }
+
+      assert loader(bill, page: page, document: { status: 503, body: "" }).load!
+
+      assert_equal "https://sozd.duma.gov.ru/download/ONLY-PDF.pdf", bill.reload.document_url
+      assert_nil bill.reload.full_text
     end
 
     test "страница недоступна — карточка не ломается, текст не появляется" do

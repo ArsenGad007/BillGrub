@@ -49,8 +49,8 @@ module DumaApi
 
     private
 
-    # Первая не-PDF ссылка на документ (текст извлекаем только из RTF/TXT);
-    # если ссылок без PDF нет — берём PDF, он полезен хотя бы ссылкой.
+    # Первая не-PDF ссылка на документ (текст из RTF/TXT чище, чем из PDF);
+    # если ссылок без PDF нет — берём PDF: текст извлечём через PdfText.
     def document_url_from_page
       page = fetch_page(@bill.source_url)
       return nil if page.blank?

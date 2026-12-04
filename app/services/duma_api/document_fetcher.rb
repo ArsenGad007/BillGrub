@@ -1,9 +1,9 @@
 # Скачивает документ законопроекта и извлекает из него текст.
 #
 # API Госдумы отдаёт документы в RTF и PDF (ссылки вида
-# https://sozd.duma.gov.ru/download/...). Извлечь текст без внешних
-# зависимостей можно из TXT и RTF (см. DumaApi::RtfText); для PDF
-# остаётся только ссылка на официальный документ.
+# https://sozd.duma.gov.ru/download/...). Текст извлекается из TXT и RTF
+# (см. DumaApi::RtfText) и из PDF (см. DumaApi::PdfText — чистый Ruby,
+# без внешних зависимостей).
 
 # Zeitwerk не загружает стандартную библиотеку Ruby — подключаем явно.
 require "net/http"
@@ -20,17 +20,21 @@ module DumaApi
     end
 
     # Возвращает текст документа или nil, если формат не поддерживается.
-    # Ссылки sozd.duma.gov.ru/download/<GUID> обычно без расширения — это RTF.
+    # Ссылки sozd.duma.gov.ru/download/<GUID> обычно без расширения — это RTF;
+    # расширения нет, но байты начинаются с %PDF- — значит это PDF.
     def fetch(url)
       return nil if url.blank?
 
+      body = downloaded_body(url).to_s
+      if url.downcase.end_with?(".pdf") || body.start_with?("%PDF-")
+        return PdfText.extract(body)
+      end
+
       case url.downcase
       when /\.txt\z/
-        RtfText.cleanup(downloaded_body(url).to_s)
-      when /\.pdf\z/
-        nil # текст из PDF без внешних библиотек не извлечь — остаётся ссылка
+        RtfText.cleanup(body)
       else
-        RtfText.extract(downloaded_body(url).to_s).presence
+        RtfText.extract(body).presence
       end
     end
 

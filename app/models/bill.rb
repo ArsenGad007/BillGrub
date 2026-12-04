@@ -5,17 +5,19 @@ class Bill < ApplicationRecord
 
   # Статусы хранятся числами в БД
   enum :status, {
-    under_review: 0,   # На рассмотрении
-    first_reading: 1,  # Первое чтение
-    adopted: 2,        # Принят
-    rejected: 3        # Отклонён
+    under_review: 0,    # На рассмотрении
+    first_reading: 1,   # Первое чтение
+    adopted: 2,         # Принят
+    rejected: 3,        # Отклонён
+    second_reading: 4   # Второе чтение
   }, default: :under_review
 
   STATUS_LABELS = {
-    "under_review"  => "На рассмотрении",
-    "first_reading" => "Первое чтение",
-    "adopted"       => "Принят",
-    "rejected"      => "Отклонён"
+    "under_review"   => "На рассмотрении",
+    "first_reading"  => "Первое чтение",
+    "second_reading" => "Второе чтение",
+    "adopted"        => "Принят",
+    "rejected"       => "Отклонён"
   }.freeze
 
   validates :title, presence: true, length: { maximum: 1000 }

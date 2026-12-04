@@ -33,13 +33,22 @@ module DumaApi
     end
 
     # Стадия и решение из lastEvent -> enum status модели Bill.
-    # solution точнее стадии: «отклонить законопроект» случается и в первом
-    # чтении (проверено на живых записях), поэтому решение проверяется первым.
+    # Сначала решение (solution): финальные решения важнее стадии. Варианты,
+    # начинающиеся с «предложить…» — лишь рекомендации комитета, финалом не
+    # считаются (проверено на живых записях: 500 свежих карточек, 27.11.2026).
+    # «Вернуть законопроект инициатору» считаем отклонением: путь законопроекта
+    # на этом заканчивается.
     def status_for_stage(stage_label, solution = nil)
-      return :rejected if solution.to_s.match?(/отклон|снят|отозва/)
-
+      decision = solution.to_s.strip.downcase
       text = stage_label.to_s.downcase
-      return :first_reading if text.match?(/перв\S*\s+чтени|1-е чтение|i чтение/)
+
+      unless decision.start_with?("предложить")
+        return :rejected if decision.match?(/отклонить законопроект|снять законопроект|вернуть законопроект|отозв/)
+        return :adopted if decision.match?(/принять закон(?!опроект)|закон подписан|закон одобрен/)
+      end
+
+      return :first_reading if text.match?(/перв\S*\s+чтени|1-е чтение/)
+      return :second_reading if text.match?(/втор\S*\s+чтени|2-е чтение/)
       return :adopted if text.match?(/совет\S*\s+федерации|президент|опубликован|повторное рассмотрение/)
 
       :under_review

@@ -41,7 +41,7 @@ module DumaApi
       assert_equal :under_review, BillMapper.status_for_stage("Внесение законопроекта в Государственную Думу")
       assert_equal :under_review, BillMapper.status_for_stage("Предварительное рассмотрение законопроекта, внесенного в Государственную Думу")
       assert_equal :first_reading, BillMapper.status_for_stage("Рассмотрение законопроекта в первом чтении")
-      assert_equal :under_review, BillMapper.status_for_stage("Рассмотрение законопроекта во втором чтении")
+      assert_equal :second_reading, BillMapper.status_for_stage("Рассмотрение законопроекта во втором чтении")
       assert_equal :adopted, BillMapper.status_for_stage("Рассмотрение закона в Совете Федерации")
       assert_equal :adopted, BillMapper.status_for_stage("Прохождение закона у Президента Российской Федерации")
       assert_equal :adopted, BillMapper.status_for_stage("Опубликование закона")

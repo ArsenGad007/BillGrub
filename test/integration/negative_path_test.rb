@@ -32,7 +32,9 @@ class NegativePathTest < ActionDispatch::IntegrationTest
   end
 
   # Негативный кейс 2: пользователь пытается упростить законопроект
-  # без исходного текста — получает ошибку, запись не создаётся.
+  # без исходного текста — текст сначала догружается (в тестах сеть
+  # выключена, догрузка не удаётся), пользователь получает понятную
+  # ошибку, запись не создаётся.
   test "упрощение законопроекта без исходного текста возвращает ошибку" do
     sign_in users(:one)
     bill = bills(:adopted_bill)
@@ -45,8 +47,7 @@ class NegativePathTest < ActionDispatch::IntegrationTest
     assert_redirected_to bill_path(bill)
     follow_redirect!
     assert_response :success
-    assert_select ".flash-alert",
-                  text: "Не удалось упростить текст: У законопроекта нет исходного текста"
+    assert_match(/Полный текст не найден/, flash[:alert])
   end
 
   # Негативный кейс 3: повторный лайк того же законопроекта не создаёт дубль.

@@ -74,6 +74,18 @@
 
   <section class="bill-text simplified">
     <h2>Упрощённо</h2>
+    <% if user_signed_in? %>
+      <div class="bill-actions">
+        <%= button_to(@bill.simplified? ? "Упростить заново" : "Упростить нейросетью",
+              bill_simplification_path(@bill),
+              method: :post,
+              class: "btn btn--primary",
+              title: "Текст уйдёт в нейросеть. Если полный текст ещё не загружен — сначала подтянем его с sozd.duma.gov.ru") %>
+      </div>
+    <% else %>
+      <p class="hint">Хотите короткую версию? <%= link_to "Войдите", new_user_session_path %> или
+        <%= link_to "зарегистрируйтесь", new_user_registration_path %> и нажмите «Упростить нейросетью».</p>
+    <% end %>
     <% if @bill.simplified? %>
       <p><%= @bill.latest_simplification.content %></p>
       <p class="hint">Модель: <%= @bill.latest_simplification.model_name_used %></p>
@@ -81,15 +93,6 @@
       <p class="empty">Пока нет упрощённой версии.</p>
     <% end %>
   </section>
-
-  <% if @bill.original_text.present? && user_signed_in? %>
-    <div class="bill-actions">
-      <%= button_to(@bill.simplified? ? "Упростить заново" : "Упростить нейросетью",
-            bill_simplification_path(@bill),
-            method: :post,
-            class: "btn btn--primary") %>
-    </div>
-  <% end %>
 
   <% if @bill.source_url.present? %>
     <p class="hint">Источник: <%= @bill.source_url %></p>

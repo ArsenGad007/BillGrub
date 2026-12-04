@@ -89,6 +89,49 @@ class HappyPathTest < ActionDispatch::IntegrationTest
     assert_match(/Упростить заново/, response.body)
   end
 
+  test "кнопка упрощения видна и на карточке без текста, но без текста упрощать нечего" do
+    sign_in users(:one)
+    bill = bills(:adopted_bill)
+    bill.update_columns(original_text: nil, full_text: nil) # как импортированная карточка без текста
+
+    get bill_path(bill)
+    # Кнопка видна сразу, хотя исходного текста пока нет
+    assert_select "form[action=?]", bill_simplification_path(bill), count: 1
+
+    # Загрузчик текста срабатывает, но в тестах сети нет — текст не найден,
+    # запрос к нейросети не уходит, запись Simplification не создаётся
+    assert_no_difference -> { bill.simplifications.count } do
+      post bill_simplification_path(bill)
+    end
+    assert_redirected_to bill_path(bill)
+    follow_redirect!
+    assert_match(/Полный текст не найден/, flash[:alert])
+  end
+
+  test "если текст догрузился перед упрощением — запрос уходит нейросети" do
+    sign_in users(:one)
+    bill = bills(:adopted_bill)
+    bill.update_columns(original_text: nil, full_text: nil)
+
+    # Стаб загрузчика: текст «подтянулся с sozd» прямо во время запроса
+    with_stub(DumaApi::FullTextLoader, :new, lambda { |b, **|
+      loader = Object.new
+      loader.define_singleton_method(:load!) { b.update!(original_text: "Свежий текст закона. Статья 1."); true }
+      loader
+    }) do
+      with_stub(ApiKeys, :gigachat_configured?, ->(*) { false }) do
+        post bill_simplification_path(bill)
+      end
+    end
+
+    assert_redirected_to bill_path(bill)
+    follow_redirect!
+    assert_select ".flash-notice", text: "Готово! Мы упростили текст законопроекта."
+
+    simplification = bill.simplifications.completed.sole
+    assert_equal "Свежий текст закона. Статья 1.".length, simplification.input_chars
+  end
+
   # ===== Контекст 4: лайки =====
 
   test "пользователь ставит лайк, снимает его и ставит снова" do
